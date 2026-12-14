@@ -11,6 +11,14 @@ const defaultSrc =
   path.join(process.env.TEMP || "/tmp", "athena-exact-replica-ref");
 const outRoot = path.join(repoRoot, "site");
 
+function publishRecorderLab() {
+  const target = path.join(outRoot, "recorder-lab");
+  ensureDir(target);
+  for (const file of ["index.html", "lab.css", "lab.mjs", "scenarios.mjs"]) {
+    fs.copyFileSync(path.join(repoRoot, "recorder-lab", file), path.join(target, file));
+  }
+}
+
 const REBRAND = [
   [/athenaNet Sign-On/gi, "Disconnected Application Sign-On"],
   [/athenaOne/g, "Disconnected Application"],
@@ -73,6 +81,7 @@ function walkFiles(root) {
 function main() {
   if (!fs.existsSync(defaultSrc)) {
     if (fs.existsSync(path.join(outRoot, "index.html"))) {
+      publishRecorderLab();
       console.log("CAPTURE_SRC missing; using committed site/.");
       process.exit(0);
     }
@@ -204,6 +213,7 @@ function main() {
     "utf8"
   );
 
+  publishRecorderLab();
   const files = walkFiles(outRoot);
   const bytes = files.reduce((n, f) => n + fs.statSync(f).size, 0);
   console.log(`Built ${files.length} files, ${(bytes / 1024 / 1024).toFixed(1)} MiB`);

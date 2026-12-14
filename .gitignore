@@ -1,2 +1,4 @@
 *.key
 *.pem
+/site/recorder-lab/
+/node_modules/

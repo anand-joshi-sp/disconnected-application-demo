@@ -9,6 +9,10 @@ exported HTML reference pages.
 
 This is a synthetic, non-production test application.
 
+For configurable Get Object, Iterate, and sign-in replay scenarios, see
+[Recorder Lab](recorder-lab/README.md). It publishes separately at
+`/recorder-lab/index.html`.
+
 ## Access
 
 | Field | Value |
