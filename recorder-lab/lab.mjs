@@ -8,7 +8,23 @@ const sessionKey = `recorder-lab:v1:${base}`;
 const delay = config.delay === 'delayed' ? 1000 : 0;
 const pageSize = 5;
 const rowHeight = 42;
-const fixturePassword = 'Fixture-only-42!';
+/** Synthetic fixture accounts only — not production credentials. */
+const fixtureAccounts = new Map([
+  ['lab-admin', 'Fixture-only-42!'],
+  ['admin', 'admin123'],
+]);
+
+function pendingUserKey() {
+  return `${sessionKey}:pending-user`;
+}
+
+function isKnownUsername(name) {
+  return typeof name === 'string' && fixtureAccounts.has(name);
+}
+
+function credentialsValid(username, password) {
+  return isKnownUsername(username) && fixtureAccounts.get(username) === password;
+}
 
 function url(params = {}, scenario = config) {
   const next = scenarioQuery(scenario);
@@ -29,7 +45,8 @@ function home() {
     <h1>Disconnected application recorder lab</h1>
     <p>Launch a scenario in the managed app, then start the corresponding recording from your ISC test source.
       Keep its URL and use the same scenario for replay.</p>
-    <p>Fixture credentials: <code>lab-admin</code> / <code>${fixturePassword}</code>. Use synthetic credentials only.</p>
+    <p>Fixture credentials (synthetic only): <code>lab-admin</code> / <code>Fixture-only-42!</code> or
+      <code>admin</code> / <code>admin123</code>.</p>
     <section><h2>Targeted scenarios</h2><ul>${links(presets)}</ul></section>
     <section><h2>Compose a scenario</h2><form method="get" class="configuration">
       <input type="hidden" name="run" value="1">
@@ -54,7 +71,8 @@ function home() {
 
 function auth() {
   const passwordPage = config.login !== 'single' && query.get('stage') === 'password' &&
-    sessionStorage.getItem(sessionKey) === 'username-approved';
+    sessionStorage.getItem(sessionKey) === 'username-approved' &&
+    isKnownUsername(sessionStorage.getItem(pendingUserKey()));
   const split = config.login !== 'single';
   const same = config.login === 'reuse-id';
   const userField = same ? 'credential' : 'username';
@@ -76,16 +94,23 @@ function auth() {
   form.addEventListener('submit', event => {
     event.preventDefault();
     const data = new FormData(form);
-    if ((!passwordPage && data.get(userField) !== 'lab-admin') ||
-        ((!split || passwordPage) && data.get(passField) !== fixturePassword)) {
-      document.querySelector('#login-error').textContent = 'Invalid fixture credentials.';
-      return;
-    }
+    const typedUser = passwordPage ? sessionStorage.getItem(pendingUserKey()) : data.get(userField);
+    const typedPassword = data.get(passField);
     if (split && !passwordPage) {
+      if (!isKnownUsername(typedUser)) {
+        document.querySelector('#login-error').textContent = 'Invalid fixture credentials.';
+        return;
+      }
       sessionStorage.setItem(sessionKey, 'username-approved');
+      sessionStorage.setItem(pendingUserKey(), typedUser);
       location.assign(url({ stage: 'password' }));
       return;
     }
+    if (!credentialsValid(typedUser, typedPassword)) {
+      document.querySelector('#login-error').textContent = 'Invalid fixture credentials.';
+      return;
+    }
+    sessionStorage.removeItem(pendingUserKey());
     sessionStorage.setItem(sessionKey, config.gate === 'department' ? 'department-required' : 'signed-in');
     location.assign(url());
   });
@@ -275,6 +300,7 @@ function directory() {
 function run() {
   if (query.get('reset') === '1') {
     sessionStorage.removeItem(sessionKey);
+    sessionStorage.removeItem(pendingUserKey());
     location.replace(url());
     return;
   }

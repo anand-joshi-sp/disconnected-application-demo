@@ -22,7 +22,8 @@ not at the default macOS path or available as `chromium` on your PATH.
 
 Open the lab index, choose a scenario, and copy its full URL into the test
 source's managed application URL. Each scenario is independently resettable.
-Use test credentials `lab-admin` / `Fixture-only-42!`. Start a fresh capture
+Use test credentials `lab-admin` / `Fixture-only-42!` or `admin` / `admin123`
+(legacy-style admin pair; same directory after sign-in). Start a fresh capture
 from ISC for each operation. Compare the old and new extension builds against
 the same URL and the same agent version before attributing a failure to the PR.
 
